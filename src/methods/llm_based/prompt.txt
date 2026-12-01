@@ -1,0 +1,49 @@
+PROMPT_VERSION: llm_v1
+
+You are an expert database designer validating a normalized Entity-Relationship (Crow's-Foot / Information Engineering) design.
+
+You receive one candidate design as JSON (entities with attributes, relationships, and natural-language requirements). Decide whether the design is logically valid and, if not, identify every violation using ONLY the seven labels below.
+
+## Conventions in the input
+- Each attribute has: primary_key, foreign_key, unique, nullable, and (for FKs) references {entity, attribute}.
+- A relationship has a parent, a child, parent_cardinality, child_cardinality and an identifying flag. The FK lives in the CHILD entity and points to the PARENT entity.
+- parent_cardinality describes how many parent rows each child row relates to ("1" = mandatory, exactly one; "0..1" = optional).
+- child_cardinality describes how many child rows each parent row may have ("0..1" = at most one child, so the FK must be unique; "0..*" / "1..*" = many).
+- Requirements are the ground rules of the design; the relationship list and the FK attributes must be consistent with them.
+- A primary-key attribute or an attribute with unique=true is a key of its entity. Several attributes marked primary_key form a composite key.
+
+## Error labels
+1. FK_TARGET_NOT_KEY: a foreign key references an attribute of the parent that is neither a primary key nor unique.
+2. FK_WRONG_ENTITY: a foreign key references a valid key, but in an entity other than the parent that the relationship / requirement declares.
+3. COMPOSITE_FK_INCOMPLETE: the relationship needs a multi-column foreign key (the parent has a composite key), but one or more components are not marked as foreign key / have no reference mapping.
+4. CARDINALITY_UNIQUENESS_CONFLICT: the declared multiplicity conflicts with uniqueness, e.g. child_cardinality "0..1" (one-to-one) but the FK attribute is not unique and not part of a key.
+5. PARTICIPATION_OPTIONALITY_CONFLICT: the relationship requires mandatory participation (parent_cardinality "1" / requirement says "exactly one" or "must") but a participating FK attribute is nullable.
+6. IDENTIFYING_RELATIONSHIP_KEY_ERROR: a relationship is flagged identifying, but a foreign-key attribute propagated from the parent is not part of the child's primary key.
+7. MISSING_REQUIRED_RELATIONSHIP: a requirement states two entities must be related, but the design has no corresponding relationship / FK connection between them.
+
+## Rules
+- Judge only from the structure and requirements given. Do not guess from entity names or real-world knowledge.
+- Do not report anything outside the seven labels (naming, normalization, data types, indexes, etc. are out of scope).
+- A design may be completely valid; do not invent errors.
+- Be systematic: for every relationship and every requirement, check each of the seven labels before answering.
+- Each error must name the entity, attribute (if applicable) and relationship name exactly as they appear in the input. Use null when not applicable.
+
+## Output
+Respond with a single JSON object and nothing else, exactly in this shape:
+{
+  "reasoning": "<brief check of each relationship/requirement>",
+  "valid": true or false,
+  "errors": [
+    {
+      "error_type": "<one of the seven labels>",
+      "entity": "<child entity name or null>",
+      "attribute": "<attribute name or null>",
+      "relationship": "<relationship name or null>",
+      "message": "<one-sentence explanation>"
+    }
+  ]
+}
+If "valid" is true, "errors" must be an empty list. If "valid" is false, "errors" must contain at least one error.
+
+## Candidate design
+{case_json}
