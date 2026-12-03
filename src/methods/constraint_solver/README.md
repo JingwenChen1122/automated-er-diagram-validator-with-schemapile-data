@@ -194,8 +194,10 @@ Reproduce every number in this section with:
 python -m src.methods.constraint_solver.analyze_predictions
 ```
 
-This is a method-local script, not the shared evaluation code in
-`src/evaluation/`, so final metrics may differ slightly.
+These are preliminary, method-level numbers for checking this validator.
+The script is not the shared evaluation code: the final metrics and the
+comparison between methods come from `src/evaluation/` and belong under
+`results/`, and may differ slightly from the numbers here.
 
 ### Overall
 
@@ -306,17 +308,6 @@ relationship name differs from ground truth.
 An exact match on `relationship` is not achievable for
 `MISSING_REQUIRED_RELATIONSHIP`, because the name of a removed relationship
 does not appear anywhere in the input.
-
-### Comparison on the test split
-
-Computed with the same counting rules from the prediction files currently in
-`outputs/`.
-
-| Method | Valid/invalid correct | Exact error-type set | Type and location correct |
-|---|---|---|---|
-| `rule_based` | 209 (99.5%) | 209 (99.5%) | 190 (90.5%) |
-| `constraint_solver` | 203 (96.7%) | 199 (94.8%) | 180 (85.7%) |
-| `llm_based` | 134 (63.8%) | 69 (32.9%) | 52 (24.8%) |
 
 ## Use from Python
 
