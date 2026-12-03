@@ -754,3 +754,29 @@ def test_command_line_writes_predictions(tmp_path):
 
     for record in load_jsonl(output_path):
         assert record["method"] == METHOD_CONSTRAINT_SOLVER
+
+
+def test_command_line_accepts_single_case_json(tmp_path):
+    output_path = tmp_path / "toy_invalid.jsonl"
+
+    main(
+        [
+            "--input",
+            str(INVALID_EXAMPLE_PATH),
+            "--output",
+            str(output_path),
+        ]
+    )
+
+    records = load_jsonl(output_path)
+    expected = load_json(INVALID_EXAMPLE_PATH)
+
+    assert len(records) == 1
+    assert records[0]["case_id"] == expected["case_id"]
+    assert records[0]["predicted_valid"] is False
+    assert [
+        error["error_type"] for error in records[0]["errors"]
+    ] == [
+        error["error_type"]
+        for error in expected["ground_truth"]["errors"]
+    ]

@@ -60,7 +60,9 @@ from src.core.constants import (
 )
 from src.core.io import (
     PROJECT_ROOT,
+    load_json,
     load_method_inputs,
+    prepare_case_for_method,
     write_predictions,
 )
 from src.core.models import Prediction, PredictionError
@@ -1262,16 +1264,29 @@ class ConstraintSolverValidator(BaseValidator):
 
 # Command-line interface
 
+def load_inputs(
+    input_path: str | Path,
+) -> list[dict[str, Any]]:
+    """
+    Load prediction-safe cases from a JSONL file with one case per
+    line, or from a .json file that holds a single case.
+    """
+    if Path(input_path).suffix.lower() == ".json":
+        return [prepare_case_for_method(load_json(input_path))]
+
+    return load_method_inputs(input_path)
+
+
 def run(
     input_path: str | Path,
     output_path: str | Path,
     timeout_ms: int = DEFAULT_TIMEOUT_MS,
 ) -> list[Prediction]:
-    """Validate every case in a JSONL file and write predictions."""
+    """Validate every input case and write predictions."""
     validator = ConstraintSolverValidator(timeout_ms=timeout_ms)
     predictions = []
 
-    for case in load_method_inputs(input_path):
+    for case in load_inputs(input_path):
         try:
             prediction = validator.validate(case)
 
@@ -1304,7 +1319,10 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument(
         "--input",
         default=str(DEFAULT_INPUT_PATH),
-        help="Input JSONL file of ER cases.",
+        help=(
+            "JSONL file with one ER case per line, or a .json "
+            "file with one case."
+        ),
     )
     parser.add_argument(
         "--output",
