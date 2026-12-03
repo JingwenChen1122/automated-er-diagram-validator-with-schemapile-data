@@ -47,7 +47,12 @@ from src.core.constants import (
     ERROR_TYPES,
     METHOD_RULE_BASED,
 )
-from src.core.io import load_method_inputs, write_predictions
+from src.core.io import (
+    load_json,
+    load_method_inputs,
+    prepare_case_for_method,
+    write_predictions,
+)
 from src.core.models import Prediction, PredictionError
 from src.core.validator_interface import BaseValidator
 
@@ -1590,20 +1595,34 @@ def load_config(
     return config
 
 
+def load_cases(input_path: str | Path) -> list[dict[str, Any]]:
+    """
+    Load method inputs without ground truth from a JSONL dataset or
+    from a .json file that holds one case.
+    """
+    if Path(input_path).suffix.lower() == ".json":
+        return [prepare_case_for_method(load_json(input_path))]
+
+    return load_method_inputs(input_path)
+
+
 def run(
     input_path: str | Path,
     output_path: str | Path,
     config: RuleConfig | None = None,
 ) -> tuple[int, int]:
     """
-    Validate every case of a JSONL file and write predictions.
+    Validate every case of an input file and write predictions.
+
+    The input is a JSONL file with one case per line, or a .json file
+    holding a single case (the format of data/toy/).
 
     A case that raises is reported on stderr and written as a "valid"
     prediction so the output still holds one line per case. Returns
     (number of cases, number of failed cases).
     """
     validator = RuleBasedValidator(config)
-    cases = load_method_inputs(input_path)
+    cases = load_cases(input_path)
 
     predictions = []
     failures = 0
@@ -1642,7 +1661,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--input",
         required=True,
-        help="JSONL file with ER cases.",
+        help="JSONL file with one ER case per line, or a .json file with one case.",
     )
     parser.add_argument(
         "--output",

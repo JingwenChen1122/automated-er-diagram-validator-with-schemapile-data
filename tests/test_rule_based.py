@@ -1127,6 +1127,35 @@ def test_command_line_writes_one_valid_prediction_per_case(tmp_path):
         assert record["method"] == METHOD_RULE_BASED
 
 
+@pytest.mark.parametrize(
+    "example_path, expected_valid",
+    [
+        (VALID_EXAMPLE_PATH, True),
+        (INVALID_EXAMPLE_PATH, False),
+    ],
+)
+def test_command_line_accepts_single_case_json_file(
+    tmp_path,
+    example_path,
+    expected_valid,
+):
+    output_path = tmp_path / "predictions.jsonl"
+
+    exit_code = main(
+        ["--input", str(example_path), "--output", str(output_path)]
+    )
+
+    assert exit_code == 0
+
+    records = load_jsonl(output_path)
+
+    assert len(records) == 1
+    assert records[0]["predicted_valid"] is expected_valid
+    assert "ground_truth" not in records[0]
+
+    validate_prediction_dict(records[0])
+
+
 def test_command_line_disable_rule(tmp_path):
     input_path = tmp_path / "cases.jsonl"
     output_path = tmp_path / "predictions.jsonl"
